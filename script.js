@@ -1919,7 +1919,16 @@ function initializeLocalStorage() {
     renderComparisonSelection();
 }
 
+/* =========================================================
+   COUNTRY COUNT
+========================================================= */
 
+function updateCountryCount(count) {
+    if (!DOM.countryCount) return;
+
+    DOM.countryCount.textContent =
+        `${count} Countries Found`;
+}
 /* =========================================================
    26. THEME MANAGEMENT
 ========================================================= */
