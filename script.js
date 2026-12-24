@@ -1,8 +1,7 @@
 
 /* =========================================================
    COUNTRY EXPLORER
-   Stage 04 - JavaScript Foundation
-
+   Stage 05 - REST Countries API Integration
    File: script.js
 ========================================================= */
 
@@ -13,50 +12,41 @@
 
 const DOM = {
 
-    // Header
     themeToggle: document.getElementById("themeToggle"),
     mobileMenuToggle: document.getElementById("mobileMenuToggle"),
     mainNavigation: document.querySelector(".main-navigation"),
 
-    // Search
     countrySearch: document.getElementById("countrySearch"),
     searchButton: document.getElementById("searchButton"),
 
-    // Filters
     regionFilter: document.getElementById("regionFilter"),
     sortFilter: document.getElementById("sortFilter"),
     populationFilter: document.getElementById("populationFilter"),
     resetFilters: document.getElementById("resetFilters"),
 
-    // Countries
     countryGrid: document.getElementById("countryGrid"),
     countryCount: document.getElementById("countryCount"),
 
-    // Loading and error
     loadingIndicator: document.getElementById("loadingIndicator"),
     errorMessage: document.getElementById("errorMessage"),
     errorText: document.getElementById("errorText"),
     retryButton: document.getElementById("retryButton"),
     emptyState: document.getElementById("emptyState"),
 
-    // Pagination
     paginationContainer: document.getElementById("paginationContainer"),
     previousPage: document.getElementById("previousPage"),
     nextPage: document.getElementById("nextPage"),
     pageInfo: document.getElementById("pageInfo"),
 
-    // Favourites
     favoritesGrid: document.getElementById("favoritesGrid"),
     favoriteCount: document.getElementById("favoriteCount"),
     favoritesEmpty: document.getElementById("favoritesEmpty"),
 
-    // Comparison
     comparisonSelection: document.getElementById("comparisonSelection"),
     compareButton: document.getElementById("compareButton"),
     clearComparison: document.getElementById("clearComparison"),
     comparisonResults: document.getElementById("comparisonResults"),
 
-    // Country details
     countryDetails: document.getElementById("countryDetails"),
     backToCountries: document.getElementById("backToCountries"),
     detailCountryName: document.getElementById("detailCountryName"),
@@ -75,12 +65,10 @@ const DOM = {
     detailFavoriteButton: document.getElementById("detailFavoriteButton"),
     borderCountriesList: document.getElementById("borderCountriesList"),
 
-    // Map
     countryMapSection: document.getElementById("countryMapSection"),
     countryMap: document.getElementById("countryMap"),
     mapCountryName: document.getElementById("mapCountryName"),
 
-    // Attractions
     attractionsSection: document.getElementById("attractionsSection"),
     attractionsGrid: document.getElementById("attractionsGrid"),
     attractionsCountryName: document.getElementById("attractionsCountryName"),
@@ -94,7 +82,6 @@ const DOM = {
     googleMapsLink: document.getElementById("googleMapsLink"),
     closeAttractionDetails: document.getElementById("closeAttractionDetails"),
 
-    // Footer
     currentYear: document.getElementById("currentYear")
 
 };
@@ -108,6 +95,28 @@ const CONFIG = {
 
     APP_NAME: "Country Explorer",
 
+    API_URL:
+        "https://restcountries.com/v3.1/all",
+
+    API_FIELDS: [
+        "name",
+        "cca3",
+        "flags",
+        "capital",
+        "region",
+        "subregion",
+        "population",
+        "area",
+        "currencies",
+        "languages",
+        "timezones",
+        "idd",
+        "car",
+        "borders",
+        "latlng",
+        "maps"
+    ],
+
     STORAGE_KEYS: {
         THEME: "countryExplorer_theme",
         FAVORITES: "countryExplorer_favorites",
@@ -118,7 +127,9 @@ const CONFIG = {
 
     COUNTRIES_PER_PAGE: 9,
 
-    MAX_COMPARISON_COUNTRIES: 3
+    MAX_COMPARISON_COUNTRIES: 3,
+
+    REQUEST_TIMEOUT: 15000
 
 };
 
@@ -129,29 +140,22 @@ const CONFIG = {
 
 const AppState = {
 
-    // Country data
     allCountries: [],
     filteredCountries: [],
     displayedCountries: [],
 
-    // User selections
     favoriteCountries: [],
     comparisonCountries: [],
 
-    // Selected country
     selectedCountry: null,
 
-    // Pagination
     currentPage: 1,
 
-    // Current theme
     currentTheme: CONFIG.DEFAULT_THEME,
 
-    // Application status
     isLoading: false,
     hasError: false,
 
-    // Search and filter state
     searchQuery: "",
     selectedRegion: "all",
     selectedPopulation: "all",
@@ -167,8 +171,8 @@ const AppState = {
 function initializeApp() {
 
     console.log("====================================");
-    console.log("COUNTRY EXPLORER INITIALIZED");
-    console.log("JavaScript Foundation: Stage 04");
+    console.log("COUNTRY EXPLORER");
+    console.log("Stage 05 - API Integration");
     console.log("====================================");
 
     try {
@@ -183,7 +187,8 @@ function initializeApp() {
 
         initializeEventListeners();
 
-        console.log("Application foundation loaded successfully.");
+        // Load country information from the API.
+        fetchCountries();
 
     } catch (error) {
 
@@ -198,7 +203,266 @@ function initializeApp() {
 
 
 /* =========================================================
-   05. THEME MANAGEMENT
+   05. REST COUNTRIES API INTEGRATION
+========================================================= */
+
+async function fetchCountries() {
+
+    showLoading("Fetching country information...");
+
+    clearError();
+
+    const controller = new AbortController();
+
+    const timeoutId = setTimeout(() => {
+        controller.abort();
+    }, CONFIG.REQUEST_TIMEOUT);
+
+    try {
+
+        const fields = CONFIG.API_FIELDS.join(",");
+
+        const apiURL =
+            `${CONFIG.API_URL}?fields=${fields}`;
+
+        console.log("API Request:", apiURL);
+
+        const response = await fetch(apiURL, {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            },
+            signal: controller.signal
+        });
+
+        if (!response.ok) {
+
+            throw new Error(
+                `API request failed with status ${response.status}`
+            );
+
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+
+            throw new Error(
+                "Invalid API response: Expected an array of countries."
+            );
+
+        }
+
+        if (data.length === 0) {
+
+            throw new Error(
+                "The API returned no country records."
+            );
+
+        }
+
+        // Process and normalize country records.
+        const countries = data
+            .map(normalizeCountry)
+            .filter(Boolean);
+
+        if (countries.length === 0) {
+
+            throw new Error(
+                "No valid country information was received."
+            );
+
+        }
+
+        // Store the retrieved data.
+        AppState.allCountries = countries;
+
+        AppState.filteredCountries = [...countries];
+
+        AppState.currentPage = 1;
+
+        AppState.hasError = false;
+
+        // Update country count.
+        updateCountryCount(countries.length);
+
+        console.log(
+            `Successfully loaded ${countries.length} countries.`
+        );
+
+        console.table(
+            countries.slice(0, 5).map(country => ({
+                name: country.name,
+                capital: country.capital,
+                region: country.region,
+                population: country.population
+            }))
+        );
+
+        console.log(
+            "Complete country data:",
+            AppState.allCountries
+        );
+
+        console.log(
+            "API integration completed successfully."
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Country API Error:",
+            error
+        );
+
+        if (error.name === "AbortError") {
+
+            showError(
+                "The API request timed out. Please check your connection and try again."
+            );
+
+        } else {
+
+            showError(
+                "Unable to retrieve country information. " +
+                "Check your internet connection and try again."
+            );
+
+        }
+
+    } finally {
+
+        clearTimeout(timeoutId);
+
+        hideLoading();
+
+    }
+
+}
+
+
+/* =========================================================
+   06. NORMALIZE COUNTRY DATA
+========================================================= */
+
+function normalizeCountry(country) {
+
+    if (
+        !country ||
+        !country.name ||
+        !country.name.common ||
+        !country.cca3
+    ) {
+
+        return null;
+
+    }
+
+    const currencies = country.currencies
+        ? Object.values(country.currencies)
+        : [];
+
+    const languages = country.languages
+        ? Object.values(country.languages)
+        : [];
+
+    const callingCode = country.idd
+        ? (
+            (country.idd.root || "") +
+            (
+                country.idd.suffixes?.length
+                    ? country.idd.suffixes[0]
+                    : ""
+            )
+        )
+        : "N/A";
+
+    return {
+
+        code: country.cca3,
+
+        name: country.name.common,
+
+        officialName:
+            country.name.official || country.name.common,
+
+        flag: country.flags?.svg ||
+            country.flags?.png || "",
+
+        flagAlt: country.flags?.alt || "",
+
+        capital:
+            country.capital?.[0] || "N/A",
+
+        region:
+            country.region || "N/A",
+
+        subregion:
+            country.subregion || "N/A",
+
+        population:
+            Number(country.population) || 0,
+
+        area:
+            Number(country.area) || 0,
+
+        currencies: currencies,
+
+        currencyNames: currencies.map(currency =>
+            currency.name
+        ).filter(Boolean),
+
+        currencyCodes: currencies.map(currency =>
+            currency.symbol
+                ? `${currency.name} (${currency.symbol})`
+                : currency.name
+        ).filter(Boolean),
+
+        languages: languages,
+
+        timezones:
+            country.timezones || [],
+
+        callingCode: callingCode,
+
+        drivingSide:
+            country.car?.side || "N/A",
+
+        borders:
+            country.borders || [],
+
+        coordinates:
+            country.latlng || [],
+
+        googleMaps:
+            country.maps?.googleMaps || "",
+
+        openStreetMap:
+            country.maps?.openStreetMaps || ""
+
+    };
+
+}
+
+
+/* =========================================================
+   07. COUNTRY COUNT
+========================================================= */
+
+function updateCountryCount(total) {
+
+    if (DOM.countryCount) {
+
+        DOM.countryCount.textContent =
+            formatNumber(total);
+
+    }
+
+}
+
+
+/* =========================================================
+   08. THEME MANAGEMENT
 ========================================================= */
 
 function initializeTheme() {
@@ -207,9 +471,6 @@ function initializeTheme() {
         CONFIG.STORAGE_KEYS.THEME,
         CONFIG.DEFAULT_THEME
     );
-
-    // This project currently uses the premium dark theme.
-    // The theme controller is prepared for future expansion.
 
     AppState.currentTheme =
         savedTheme === "light" ? "light" : "dark";
@@ -264,7 +525,7 @@ function toggleTheme() {
 
 
 /* =========================================================
-   06. MOBILE NAVIGATION
+   09. MOBILE NAVIGATION
 ========================================================= */
 
 function initializeMobileNavigation() {
@@ -322,7 +583,7 @@ function closeMobileMenu() {
 
 
 /* =========================================================
-   07. LOCAL STORAGE MANAGEMENT
+   10. LOCAL STORAGE
 ========================================================= */
 
 function saveData(key, value) {
@@ -429,7 +690,7 @@ function initializeLocalStorage() {
 
 
 /* =========================================================
-   08. NUMBER FORMATTING UTILITIES
+   11. NUMBER FORMATTING UTILITIES
 ========================================================= */
 
 function formatNumber(value) {
@@ -511,7 +772,7 @@ function capitalizeText(text) {
 
 
 /* =========================================================
-   09. GENERAL UTILITY FUNCTIONS
+   12. GENERAL UTILITY FUNCTIONS
 ========================================================= */
 
 function debounce(callback, delay = 300) {
@@ -581,13 +842,13 @@ function scrollToSection(element) {
 
 function getCountryCode(country) {
 
-    return country?.cca3 || "";
+    return country?.code || "";
 
 }
 
 
 /* =========================================================
-   10. LOADING STATE MANAGEMENT
+   13. LOADING & ERROR MANAGEMENT
 ========================================================= */
 
 function showLoading(message = "Discovering countries...") {
@@ -652,7 +913,7 @@ function clearError() {
 
 
 /* =========================================================
-   11. FAVORITE COUNT MANAGEMENT
+   14. FAVOURITES & COMPARISON COUNTS
 ========================================================= */
 
 function updateFavoriteCount() {
@@ -661,11 +922,8 @@ function updateFavoriteCount() {
         return;
     }
 
-    const total =
-        AppState.favoriteCountries.length;
-
     DOM.favoriteCount.textContent =
-        `${total} Saved`;
+        `${AppState.favoriteCountries.length} Saved`;
 
 }
 
@@ -688,7 +946,7 @@ function updateComparisonSelection() {
 
 
 /* =========================================================
-   12. FOOTER INITIALIZATION
+   15. FOOTER INITIALIZATION
 ========================================================= */
 
 function initializeFooter() {
@@ -704,7 +962,7 @@ function initializeFooter() {
 
 
 /* =========================================================
-   13. EVENT LISTENERS
+   16. EVENT LISTENERS
 ========================================================= */
 
 function initializeEventListeners() {
@@ -720,7 +978,7 @@ function initializeEventListeners() {
     }
 
 
-    // Mobile navigation
+    // Mobile menu
     if (DOM.mobileMenuToggle) {
 
         DOM.mobileMenuToggle.addEventListener(
@@ -731,7 +989,7 @@ function initializeEventListeners() {
     }
 
 
-    // Close mobile menu after navigation
+    // Navigation links
     if (DOM.mainNavigation) {
 
         DOM.mainNavigation
@@ -748,7 +1006,7 @@ function initializeEventListeners() {
     }
 
 
-    // Close menu when clicking outside
+    // Click outside menu
     document.addEventListener("click", event => {
 
         if (
@@ -765,7 +1023,7 @@ function initializeEventListeners() {
     });
 
 
-    // Close mobile menu with Escape key
+    // Escape key
     document.addEventListener("keydown", event => {
 
         if (event.key === "Escape") {
@@ -775,13 +1033,24 @@ function initializeEventListeners() {
     });
 
 
+    // Retry API request
+    if (DOM.retryButton) {
+
+        DOM.retryButton.addEventListener(
+            "click",
+            fetchCountries
+        );
+
+    }
+
+
     console.log("Event listeners initialized.");
 
 }
 
 
 /* =========================================================
-   14. APPLICATION STARTUP
+   17. APPLICATION STARTUP
 ========================================================= */
 
 document.addEventListener(
@@ -791,5 +1060,5 @@ document.addEventListener(
 
 
 /* =========================================================
-   END OF STAGE 04
+   END OF STAGE 05
 ========================================================= */
