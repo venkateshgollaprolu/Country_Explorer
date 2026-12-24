@@ -96,12 +96,12 @@ const DOM = {
 ========================================================= */
 
 const CONFIG = {
-    API_URL: "https://restcountries.com/v3.1/all",
+    API_URL: "https://countries.dev/countries",
 
     API_FIELDS: [
         "name",
-        "cca3",
-        "flags",
+        "alpha2Code",
+        "alpha3Code",
         "capital",
         "region",
         "subregion",
@@ -109,11 +109,11 @@ const CONFIG = {
         "area",
         "currencies",
         "languages",
+        "callingCodes",
         "timezones",
-        "idd",
-        "car",
         "borders",
         "latlng",
+        "flags",
         "maps"
     ],
 
@@ -126,15 +126,10 @@ const CONFIG = {
     },
 
     DEFAULT_THEME: "dark",
-
     COUNTRIES_PER_PAGE: 9,
-
     MAX_COMPARISON_COUNTRIES: 3,
-
     REQUEST_TIMEOUT: 15000,
-
     SEARCH_DELAY: 300,
-
     DEFAULT_MAP_ZOOM: 5,
 
     ATTRACTION_CATEGORIES: [
@@ -216,7 +211,6 @@ function initializeApp() {
 
 async function fetchCountries() {
     showLoading("Fetching country information...");
-
     clearError();
 
     const controller = new AbortController();
@@ -229,9 +223,11 @@ async function fetchCountries() {
     try {
         const fields = CONFIG.API_FIELDS.join(",");
 
-        const url = `${CONFIG.API_URL}?fields=${fields}`;
+        const url =
+            `${CONFIG.API_URL}?fields=${fields}&sort=name`;
 
         const response = await fetch(url, {
+            method: "GET",
             headers: {
                 Accept: "application/json"
             },
@@ -283,7 +279,6 @@ async function fetchCountries() {
 
     } finally {
         clearTimeout(timeoutId);
-
         hideLoading();
     }
 }
@@ -294,59 +289,53 @@ async function fetchCountries() {
 ========================================================= */
 
 function normalizeCountry(country) {
-    if (!country?.name?.common || !country.cca3) {
+    if (!country?.name || !country?.alpha3Code) {
         return null;
     }
 
-    const currencies = country.currencies
-        ? Object.values(country.currencies)
+    const currencies = Array.isArray(country.currencies)
+        ? country.currencies
         : [];
 
-    const languages = country.languages
-        ? Object.values(country.languages)
+    const languages = Array.isArray(country.languages)
+        ? country.languages
         : [];
 
-    const callingCode = country.idd
-        ? (
-            (country.idd.root || "") +
-            (
-                country.idd.suffixes?.length
-                    ? country.idd.suffixes[0]
-                    : ""
-            )
-        )
-        : "N/A";
+    const callingCodes = Array.isArray(country.callingCodes)
+        ? country.callingCodes
+        : [];
+
+    const flagURL =
+        country.flags?.svg ||
+        country.flags?.png ||
+        (
+            country.alpha2Code
+                ? `https://countries.dev/flags/${country.alpha2Code.toLowerCase()}.svg`
+                : ""
+        );
 
     return {
-        code: country.cca3,
+        code: country.alpha3Code,
 
-        name: country.name.common,
+        name: country.name,
 
-        officialName:
-            country.name.official || country.name.common,
+        officialName: country.name,
 
-        flag:
-            country.flags?.svg ||
-            country.flags?.png ||
-            "",
+        flag: flagURL,
 
-        flagAlt:
-            country.flags?.alt || "",
+        flagAlt: `Flag of ${country.name}`,
 
-        capital:
-            country.capital?.[0] || "N/A",
+        capital: Array.isArray(country.capital)
+            ? country.capital[0] || "N/A"
+            : country.capital || "N/A",
 
-        region:
-            country.region || "N/A",
+        region: country.region || "N/A",
 
-        subregion:
-            country.subregion || "N/A",
+        subregion: country.subregion || "N/A",
 
-        population:
-            Number(country.population) || 0,
+        population: Number(country.population) || 0,
 
-        area:
-            Number(country.area) || 0,
+        area: Number(country.area) || 0,
 
         currencies,
 
@@ -355,32 +344,34 @@ function normalizeCountry(country) {
             .filter(Boolean),
 
         currencyCodes: currencies
-            .map(item => item.symbol
-                ? `${item.name} (${item.symbol})`
-                : item.name)
+            .map(item =>
+                item.symbol
+                    ? `${item.name} (${item.symbol})`
+                    : item.name
+            )
             .filter(Boolean),
 
-        languages,
+        languages: languages.map(item =>
+            typeof item === "string"
+                ? item
+                : item.name
+        ).filter(Boolean),
 
-        timezones:
-            country.timezones || [],
+        timezones: country.timezones || [],
 
-        callingCode,
+        callingCode: callingCodes.length
+            ? `+${callingCodes[0]}`
+            : "N/A",
 
-        drivingSide:
-            country.car?.side || "N/A",
+        drivingSide: country.car?.side || "N/A",
 
-        borders:
-            country.borders || [],
+        borders: country.borders || [],
 
-        coordinates:
-            country.latlng || [],
+        coordinates: country.latlng || [],
 
-        googleMaps:
-            country.maps?.googleMaps || "",
+        googleMaps: country.maps?.googleMaps || "",
 
-        openStreetMap:
-            country.maps?.openStreetMaps || ""
+        openStreetMap: country.maps?.openStreetMaps || ""
     };
 }
 
