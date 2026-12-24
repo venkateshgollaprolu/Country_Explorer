@@ -1,7 +1,7 @@
 
 /* =========================================================
    COUNTRY EXPLORER
-   Stage 07 - Search & Region Filters
+   Stage 08 - Country Details Page
    File: script.js
 ========================================================= */
 
@@ -145,13 +145,15 @@ const AppState = {
 ========================================================= */
 
 function initializeApp() {
-    console.log("COUNTRY EXPLORER - STAGE 07");
+    console.log("COUNTRY EXPLORER - STAGE 08");
 
     initializeTheme();
     initializeMobileNavigation();
     initializeLocalStorage();
     initializeFooter();
     initializeEventListeners();
+
+    hideElement(DOM.countryDetails);
 
     fetchCountries();
 }
@@ -201,7 +203,6 @@ async function fetchCountries() {
 
         AppState.allCountries = countries;
 
-        // Apply initial alphabetical ordering.
         applyCountryFilters();
 
         console.log(
@@ -270,6 +271,7 @@ function normalizeCountry(country) {
         area: Number(country.area) || 0,
 
         currencies,
+
         currencyNames: currencies
             .map(item => item.name)
             .filter(Boolean),
@@ -304,8 +306,6 @@ function handleSearch() {
     applyCountryFilters();
 }
 
-
-// Debounce prevents unnecessary filtering while typing.
 const debouncedSearch = debounce(
     handleSearch,
     CONFIG.SEARCH_DELAY
@@ -355,7 +355,7 @@ function handleSorting() {
 function applyCountryFilters() {
     let countries = [...AppState.allCountries];
 
-    // Step 1: Search by name or capital.
+    // Search by country name or capital.
     if (AppState.searchQuery) {
         const query = AppState.searchQuery.toLowerCase();
 
@@ -370,14 +370,14 @@ function applyCountryFilters() {
         });
     }
 
-    // Step 2: Region filtering.
+    // Region filtering.
     if (AppState.selectedRegion !== "all") {
         countries = countries.filter(country =>
             country.region === AppState.selectedRegion
         );
     }
 
-    // Step 3: Population filtering.
+    // Population filtering.
     switch (AppState.selectedPopulation) {
         case "small":
             countries = countries.filter(
@@ -408,7 +408,7 @@ function applyCountryFilters() {
             break;
     }
 
-    // Step 4: Sorting.
+    // Sorting.
     switch (AppState.selectedSort) {
         case "name-asc":
             countries.sort((a, b) =>
@@ -447,7 +447,6 @@ function applyCountryFilters() {
             break;
     }
 
-    // Update application state.
     AppState.filteredCountries = countries;
     AppState.currentPage = 1;
 
@@ -482,7 +481,6 @@ function resetAllFilters() {
     }
 
     applyCountryFilters();
-
 }
 
 
@@ -600,9 +598,6 @@ function createCountryCard(country) {
     detailsButton.textContent = "View Details";
     detailsButton.dataset.action = "details";
     detailsButton.dataset.code = country.code;
-    detailsButton.disabled = true;
-    detailsButton.title =
-        "Country details will be enabled in Stage 08";
 
     actions.appendChild(detailsButton);
 
@@ -635,7 +630,222 @@ function createInfoItem(label, value) {
 
 
 /* =========================================================
-   15. PAGINATION
+   15. COUNTRY DETAILS PAGE
+========================================================= */
+
+function showCountryDetails(countryCode) {
+    const country = AppState.allCountries.find(
+        item => item.code === countryCode
+    );
+
+    if (!country) {
+        console.warn("Country not found:", countryCode);
+        return;
+    }
+
+    AppState.selectedCountry = country;
+
+    setDetailText(DOM.detailCountryName, country.name);
+    setDetailText(DOM.detailOfficialName, country.officialName);
+    setDetailText(DOM.detailCapital, country.capital);
+    setDetailText(DOM.detailRegion, country.region);
+    setDetailText(DOM.detailSubregion, country.subregion);
+
+    setDetailText(
+        DOM.detailPopulation,
+        formatNumber(country.population)
+    );
+
+    setDetailText(
+        DOM.detailArea,
+        formatArea(country.area)
+    );
+
+    setDetailText(
+        DOM.detailCurrency,
+        country.currencies.length
+            ? country.currencies.map(currency => {
+                const name = currency.name || "Unknown currency";
+                const symbol = currency.symbol
+                    ? ` (${currency.symbol})`
+                    : "";
+
+                return `${name}${symbol}`;
+            }).join(", ")
+            : "N/A"
+    );
+
+    setDetailText(
+        DOM.detailLanguages,
+        country.languages.length
+            ? country.languages.join(", ")
+            : "N/A"
+    );
+
+    setDetailText(
+        DOM.detailTimezones,
+        country.timezones.length
+            ? country.timezones.join(", ")
+            : "N/A"
+    );
+
+    setDetailText(
+        DOM.detailCallingCode,
+        country.callingCode
+    );
+
+    setDetailText(
+        DOM.detailDrivingSide,
+        country.drivingSide
+    );
+
+    if (DOM.detailFlag) {
+        DOM.detailFlag.src = country.flag || "";
+        DOM.detailFlag.alt =
+            country.flagAlt || `Flag of ${country.name}`;
+
+        DOM.detailFlag.hidden = !country.flag;
+    }
+
+    renderBorderCountries(country);
+    updateDetailFavoriteButton();
+
+    hideElement(DOM.countryGrid);
+    hideElement(DOM.paginationContainer);
+    hideElement(DOM.emptyState);
+
+    showElement(DOM.countryDetails);
+
+    scrollToSection(DOM.countryDetails);
+}
+
+
+function setDetailText(element, value) {
+    if (element) {
+        element.textContent = value || "N/A";
+    }
+}
+
+
+function renderBorderCountries(country) {
+    const container = DOM.borderCountriesList;
+
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    if (!country.borders.length) {
+        const message = createElement("span");
+        message.textContent = "No land borders";
+
+        container.appendChild(message);
+        return;
+    }
+
+    country.borders.forEach(borderCode => {
+        const borderCountry = AppState.allCountries.find(
+            item => item.code === borderCode
+        );
+
+        const button = createElement(
+            "button",
+            "border-country-button"
+        );
+
+        button.type = "button";
+
+        button.textContent = borderCountry
+            ? borderCountry.name
+            : borderCode;
+
+        button.dataset.code = borderCode;
+
+        button.setAttribute(
+            "aria-label",
+            `View details for ${borderCountry?.name || borderCode}`
+        );
+
+        button.addEventListener("click", () => {
+            showCountryDetails(borderCode);
+        });
+
+        container.appendChild(button);
+    });
+}
+
+
+function returnToCountryList() {
+    AppState.selectedCountry = null;
+
+    hideElement(DOM.countryDetails);
+    showElement(DOM.countryGrid);
+
+    if (
+        AppState.filteredCountries.length >
+        CONFIG.COUNTRIES_PER_PAGE
+    ) {
+        showElement(DOM.paginationContainer);
+    }
+
+    scrollToSection(DOM.countryGrid);
+}
+
+
+/* =========================================================
+   16. COUNTRY FAVORITES
+========================================================= */
+
+function toggleSelectedCountryFavorite() {
+    const country = AppState.selectedCountry;
+
+    if (!country) return;
+
+    const index = AppState.favoriteCountries.indexOf(
+        country.code
+    );
+
+    if (index >= 0) {
+        AppState.favoriteCountries.splice(index, 1);
+    } else {
+        AppState.favoriteCountries.push(country.code);
+    }
+
+    saveData(
+        CONFIG.STORAGE_KEYS.FAVORITES,
+        AppState.favoriteCountries
+    );
+
+    updateFavoriteCount();
+    updateDetailFavoriteButton();
+}
+
+
+function updateDetailFavoriteButton() {
+    if (
+        !DOM.detailFavoriteButton ||
+        !AppState.selectedCountry
+    ) {
+        return;
+    }
+
+    const isFavorite =
+        AppState.favoriteCountries.includes(
+            AppState.selectedCountry.code
+        );
+
+    DOM.detailFavoriteButton.textContent = isFavorite
+        ? "♥ Remove from Favorites"
+        : "♡ Add to Favorites";
+
+    DOM.detailFavoriteButton.setAttribute(
+        "aria-pressed",
+        String(isFavorite)
+    );
+}
+
+
+/* =========================================================
+   17. PAGINATION
 ========================================================= */
 
 function updatePagination() {
@@ -671,7 +881,9 @@ function updatePagination() {
 function goToPreviousPage() {
     if (AppState.currentPage > 1) {
         AppState.currentPage--;
+
         renderCountryCards();
+
         scrollToSection(DOM.countryGrid);
     }
 }
@@ -685,20 +897,24 @@ function goToNextPage() {
 
     if (AppState.currentPage < totalPages) {
         AppState.currentPage++;
+
         renderCountryCards();
+
         scrollToSection(DOM.countryGrid);
     }
 }
 
 
 /* =========================================================
-   16. NUMBER FORMATTING
+   18. NUMBER FORMATTING
 ========================================================= */
 
 function formatNumber(value) {
     const number = Number(value);
 
-    if (!Number.isFinite(number)) return "N/A";
+    if (!Number.isFinite(number)) {
+        return "N/A";
+    }
 
     return new Intl.NumberFormat("en-US").format(number);
 }
@@ -707,7 +923,9 @@ function formatNumber(value) {
 function formatPopulation(population) {
     const number = Number(population);
 
-    if (!Number.isFinite(number)) return "N/A";
+    if (!Number.isFinite(number)) {
+        return "N/A";
+    }
 
     if (number >= 1000000000) {
         return `${(number / 1000000000).toFixed(2)} Billion`;
@@ -728,20 +946,27 @@ function formatPopulation(population) {
 function formatArea(area) {
     const number = Number(area);
 
-    if (!Number.isFinite(number)) return "N/A";
+    if (!Number.isFinite(number)) {
+        return "N/A";
+    }
 
     return `${formatNumber(number)} km²`;
 }
 
 
 /* =========================================================
-   17. LOCAL STORAGE
+   19. LOCAL STORAGE
 ========================================================= */
 
 function saveData(key, value) {
     try {
-        localStorage.setItem(key, JSON.stringify(value));
+        localStorage.setItem(
+            key,
+            JSON.stringify(value)
+        );
+
         return true;
+
     } catch (error) {
         console.error("Storage save failed:", error);
         return false;
@@ -753,9 +978,12 @@ function getStoredData(key, defaultValue = null) {
     try {
         const storedValue = localStorage.getItem(key);
 
-        if (storedValue === null) return defaultValue;
+        if (storedValue === null) {
+            return defaultValue;
+        }
 
         return JSON.parse(storedValue);
+
     } catch (error) {
         console.error("Storage retrieval failed:", error);
         return defaultValue;
@@ -767,6 +995,7 @@ function removeStoredData(key) {
     try {
         localStorage.removeItem(key);
         return true;
+
     } catch (error) {
         console.error("Storage removal failed:", error);
         return false;
@@ -817,7 +1046,7 @@ function updateComparisonSelection() {
 
 
 /* =========================================================
-   18. THEME MANAGEMENT
+   20. THEME MANAGEMENT
 ========================================================= */
 
 function initializeTheme() {
@@ -826,7 +1055,9 @@ function initializeTheme() {
         CONFIG.DEFAULT_THEME
     );
 
-    applyTheme(savedTheme === "light" ? "light" : "dark");
+    applyTheme(
+        savedTheme === "light" ? "light" : "dark"
+    );
 }
 
 
@@ -865,11 +1096,16 @@ function toggleTheme() {
 
 
 /* =========================================================
-   19. MOBILE NAVIGATION
+   21. MOBILE NAVIGATION
 ========================================================= */
 
 function initializeMobileNavigation() {
-    if (!DOM.mobileMenuToggle || !DOM.mainNavigation) return;
+    if (
+        !DOM.mobileMenuToggle ||
+        !DOM.mainNavigation
+    ) {
+        return;
+    }
 
     DOM.mainNavigation.classList.remove("active");
 
@@ -881,7 +1117,12 @@ function initializeMobileNavigation() {
 
 
 function toggleMobileMenu() {
-    if (!DOM.mobileMenuToggle || !DOM.mainNavigation) return;
+    if (
+        !DOM.mobileMenuToggle ||
+        !DOM.mainNavigation
+    ) {
+        return;
+    }
 
     const isOpen =
         DOM.mainNavigation.classList.toggle("active");
@@ -897,9 +1138,15 @@ function toggleMobileMenu() {
 
 
 function closeMobileMenu() {
-    if (!DOM.mobileMenuToggle || !DOM.mainNavigation) return;
+    if (
+        !DOM.mobileMenuToggle ||
+        !DOM.mainNavigation
+    ) {
+        return;
+    }
 
     DOM.mainNavigation.classList.remove("active");
+
     DOM.mobileMenuToggle.textContent = "☰";
 
     DOM.mobileMenuToggle.setAttribute(
@@ -910,7 +1157,7 @@ function closeMobileMenu() {
 
 
 /* =========================================================
-   20. LOADING AND ERROR MANAGEMENT
+   22. LOADING AND ERROR MANAGEMENT
 ========================================================= */
 
 function showLoading(message = "Discovering countries...") {
@@ -920,9 +1167,12 @@ function showLoading(message = "Discovering countries...") {
     if (DOM.loadingIndicator) {
         showElement(DOM.loadingIndicator);
 
-        const text = DOM.loadingIndicator.querySelector("p");
+        const text =
+            DOM.loadingIndicator.querySelector("p");
 
-        if (text) text.textContent = message;
+        if (text) {
+            text.textContent = message;
+        }
     }
 
     hideElement(DOM.errorMessage);
@@ -932,12 +1182,14 @@ function showLoading(message = "Discovering countries...") {
 
 function hideLoading() {
     AppState.isLoading = false;
+
     hideElement(DOM.loadingIndicator);
 }
 
 
 function showError(message) {
     AppState.hasError = true;
+
     hideLoading();
 
     if (DOM.errorText) {
@@ -950,30 +1202,37 @@ function showError(message) {
 
 function clearError() {
     AppState.hasError = false;
+
     hideElement(DOM.errorMessage);
 }
 
 
 /* =========================================================
-   21. GENERAL UTILITIES
+   23. GENERAL UTILITIES
 ========================================================= */
 
 function createElement(tagName, className = "") {
     const element = document.createElement(tagName);
 
-    if (className) element.className = className;
+    if (className) {
+        element.className = className;
+    }
 
     return element;
 }
 
 
 function showElement(element) {
-    if (element) element.hidden = false;
+    if (element) {
+        element.hidden = false;
+    }
 }
 
 
 function hideElement(element) {
-    if (element) element.hidden = true;
+    if (element) {
+        element.hidden = true;
+    }
 }
 
 
@@ -1001,7 +1260,7 @@ function debounce(callback, delay = 300) {
 
 
 /* =========================================================
-   22. FOOTER
+   24. FOOTER
 ========================================================= */
 
 function initializeFooter() {
@@ -1013,25 +1272,28 @@ function initializeFooter() {
 
 
 /* =========================================================
-   23. EVENT LISTENERS
+   25. EVENT LISTENERS
 ========================================================= */
 
 function initializeEventListeners() {
 
-    // Theme
+    // Theme toggle.
     DOM.themeToggle?.addEventListener(
         "click",
         toggleTheme
     );
 
-    // Mobile navigation
+    // Mobile navigation.
     DOM.mobileMenuToggle?.addEventListener(
         "click",
         toggleMobileMenu
     );
 
     DOM.mainNavigation?.querySelectorAll("a").forEach(link => {
-        link.addEventListener("click", closeMobileMenu);
+        link.addEventListener(
+            "click",
+            closeMobileMenu
+        );
     });
 
     document.addEventListener("click", event => {
@@ -1046,60 +1308,91 @@ function initializeEventListeners() {
     });
 
     document.addEventListener("keydown", event => {
-        if (event.key === "Escape") closeMobileMenu();
+        if (event.key === "Escape") {
+            closeMobileMenu();
+        }
     });
 
-    // API retry
+    // API retry.
     DOM.retryButton?.addEventListener(
         "click",
         fetchCountries
     );
 
-    // Search while typing
+    // Search while typing.
     DOM.countrySearch?.addEventListener(
         "input",
         debouncedSearch
     );
 
-    // Search button
+    // Search button.
     DOM.searchButton?.addEventListener(
         "click",
         handleSearch
     );
 
-    // Press Enter to search
-    DOM.countrySearch?.addEventListener("keydown", event => {
-        if (event.key === "Enter") {
-            event.preventDefault();
-            handleSearch();
+    // Enter key search.
+    DOM.countrySearch?.addEventListener(
+        "keydown",
+        event => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                handleSearch();
+            }
         }
-    });
+    );
 
-    // Region filter
+    // Region filter.
     DOM.regionFilter?.addEventListener(
         "change",
         handleRegionFilter
     );
 
-    // Population filter
+    // Population filter.
     DOM.populationFilter?.addEventListener(
         "change",
         handlePopulationFilter
     );
 
-    // Sorting
+    // Sorting.
     DOM.sortFilter?.addEventListener(
         "change",
         handleSorting
     );
 
-    // Reset
+    // Reset filters.
     DOM.resetFilters?.addEventListener(
         "click",
         resetAllFilters
     );
 
-    // Pagination
+    // Country details.
+    // Event delegation supports dynamically generated cards.
+    DOM.countryGrid?.addEventListener("click", event => {
+        const button = event.target.closest(
+            'button[data-action="details"]'
+        );
+
+        if (!button || button.disabled) {
+            return;
+        }
+
+        showCountryDetails(button.dataset.code);
+    });
+
+    // Back to country list.
+    DOM.backToCountries?.addEventListener(
+        "click",
+        returnToCountryList
+    );
+
+    // Favorite toggle on details page.
+    DOM.detailFavoriteButton?.addEventListener(
+        "click",
+        toggleSelectedCountryFavorite
+    );
+
+    // Pagination.
     DOM.previousPage?.addEventListener(
         "click",
         goToPreviousPage
@@ -1115,7 +1408,7 @@ function initializeEventListeners() {
 
 
 /* =========================================================
-   24. START APPLICATION
+   26. START APPLICATION
 ========================================================= */
 
 document.addEventListener(
@@ -1125,5 +1418,5 @@ document.addEventListener(
 
 
 /* =========================================================
-   END OF STAGE 07
+   END OF STAGE 08
 ========================================================= */
