@@ -1,654 +1,1131 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta name="description"
-        content="Explore countries around the world, discover geographical information, and find famous tourist attractions through interactive maps.">
+    <meta
+        name="description"
+        content="Explore countries around the world. Discover country information, geographical locations, famous tourist attractions and travel destinations."
+    >
 
-    <meta name="keywords"
-        content="Country Explorer, countries, world map, tourism, country information">
+    <meta
+        name="keywords"
+        content="Country Explorer, countries, world map, travel, tourist attractions, geography"
+    >
 
-    <meta name="author" content="Venky">
+    <meta name="author" content="Country Explorer">
+
+    <meta name="theme-color" content="#0B1120">
 
     <title>Country Explorer | Discover the World</title>
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
 
     <!-- Leaflet Map CSS -->
-    <link rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
 
-    <!-- Main CSS -->
+    <!-- Main Stylesheet -->
     <link rel="stylesheet" href="style.css">
-
-    <!-- Website Icon -->
-    <link rel="icon" href="assets/icons/globe.svg" type="image/svg+xml">
 </head>
 
 <body>
 
-    <!-- ================= HEADER ================= -->
-    <header class="main-header">
-        <div class="container header-content">
+    <!-- =====================================================
+         01. HEADER AND NAVIGATION
+    ====================================================== -->
 
-            <a href="#" class="logo">
+    <header class="site-header">
+
+        <div class="header-container">
+
+            <a href="#home" class="brand-logo">
                 <span class="logo-icon">🌍</span>
-                <span>Country<span class="logo-highlight">Explorer</span></span>
+
+                <span class="logo-text">
+                    Country<span>Explorer</span>
+                </span>
             </a>
 
+            <button
+                class="mobile-menu-toggle"
+                id="mobileMenuToggle"
+                type="button"
+                aria-label="Toggle navigation menu"
+                aria-expanded="false"
+            >
+                ☰
+            </button>
+
             <nav class="main-navigation" aria-label="Main navigation">
-                <a href="#home" class="nav-link active">Home</a>
-                <a href="#countries" class="nav-link">Explore Countries</a>
-                <a href="#favorites" class="nav-link">Favourites</a>
-                <a href="#about" class="nav-link">About</a>
+
+                <a href="#home">Home</a>
+
+                <a href="#explore">Explore</a>
+
+                <a href="#favorites">Favorites</a>
+
+                <a href="#comparison">Compare</a>
+
             </nav>
 
             <div class="header-actions">
-                <button id="themeToggle" class="theme-toggle"
-                    type="button" aria-label="Toggle dark and light mode">
+
+                <button
+                    class="theme-toggle"
+                    id="themeToggle"
+                    type="button"
+                    aria-label="Switch theme"
+                >
                     🌙
                 </button>
 
-                <button class="mobile-menu-toggle"
-                    id="mobileMenuToggle"
-                    type="button"
-                    aria-label="Toggle navigation">
-                    ☰
-                </button>
             </div>
 
         </div>
+
     </header>
 
 
     <main>
 
-        <!-- ================= HERO SECTION ================= -->
+        <!-- =================================================
+             02. HERO SECTION
+        ================================================== -->
+
         <section class="hero-section" id="home">
-            <div class="container hero-content">
 
-                <div class="hero-text">
-                    <span class="hero-label">EXPLORE THE WORLD</span>
+            <div class="hero-content">
 
-                    <h1>
-                        Discover the World,
-                        <span>One Country at a Time.</span>
-                    </h1>
+                <span class="hero-badge">
+                    🌎 Discover Our Amazing Planet
+                </span>
+
+                <h1>
+                    Explore the World,
+                    <span>One Country at a Time.</span>
+                </h1>
+
+                <p>
+                    Discover countries, explore geographical
+                    information and find incredible destinations
+                    around the world.
+                </p>
+
+                <a href="#explore" class="hero-button">
+                    Explore Countries
+                    <span aria-hidden="true">→</span>
+                </a>
+
+            </div>
+
+            <div class="hero-decoration" aria-hidden="true">
+                🌍
+            </div>
+
+        </section>
+
+
+        <!-- =================================================
+             03. COUNTRY EXPLORATION
+        ================================================== -->
+
+        <section class="explore-section section-container" id="explore">
+
+            <div class="section-heading">
+
+                <div>
+                    <span class="section-label">
+                        DISCOVER THE WORLD
+                    </span>
+
+                    <h2>Explore Countries</h2>
 
                     <p>
-                        Explore countries, discover cultures, learn
-                        geographical facts and find amazing places
-                        to visit around the world.
+                        Search and discover information about
+                        countries from every continent.
                     </p>
                 </div>
 
-                <!-- Country Search -->
-                <div class="search-container">
-                    <label for="countrySearch" class="sr-only">
-                        Search countries
-                    </label>
+                <div class="country-count" id="countryCount">
+                    Loading countries...
+                </div>
+
+            </div>
+
+
+            <!-- Country Search -->
+
+            <div class="search-container">
+
+                <div class="search-box">
+
+                    <span class="search-icon" aria-hidden="true">
+                        🔍
+                    </span>
 
                     <input
                         type="search"
                         id="countrySearch"
-                        placeholder="Search countries by name..."
+                        placeholder="Search country or capital..."
                         autocomplete="off"
+                        aria-label="Search countries by name or capital"
                     >
 
-                    <button id="searchButton" type="button">
-                        🔍 Search
+                    <button
+                        type="button"
+                        id="searchButton"
+                    >
+                        Search
                     </button>
+
                 </div>
 
-                <p class="search-hint">
-                    Search by country name or discover countries
-                    using the filters below.
+            </div>
+
+
+            <!-- Country Filters -->
+
+            <div class="filter-container">
+
+                <div class="filter-group">
+
+                    <label for="regionFilter">
+                        Region
+                    </label>
+
+                    <select id="regionFilter">
+
+                        <option value="all">
+                            All Regions
+                        </option>
+
+                        <option value="Africa">
+                            Africa
+                        </option>
+
+                        <option value="Americas">
+                            Americas
+                        </option>
+
+                        <option value="Asia">
+                            Asia
+                        </option>
+
+                        <option value="Europe">
+                            Europe
+                        </option>
+
+                        <option value="Oceania">
+                            Oceania
+                        </option>
+
+                        <option value="Antarctic">
+                            Antarctic
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="filter-group">
+
+                    <label for="populationFilter">
+                        Population
+                    </label>
+
+                    <select id="populationFilter">
+
+                        <option value="all">
+                            All Populations
+                        </option>
+
+                        <option value="small">
+                            Below 1 Million
+                        </option>
+
+                        <option value="medium">
+                            1 Million – 50 Million
+                        </option>
+
+                        <option value="large">
+                            50 Million – 100 Million
+                        </option>
+
+                        <option value="very-large">
+                            Above 100 Million
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="filter-group">
+
+                    <label for="sortFilter">
+                        Sort By
+                    </label>
+
+                    <select id="sortFilter">
+
+                        <option value="name-asc">
+                            Name (A–Z)
+                        </option>
+
+                        <option value="name-desc">
+                            Name (Z–A)
+                        </option>
+
+                        <option value="population-desc">
+                            Population (High to Low)
+                        </option>
+
+                        <option value="population-asc">
+                            Population (Low to High)
+                        </option>
+
+                        <option value="area-desc">
+                            Area (Largest First)
+                        </option>
+
+                        <option value="area-asc">
+                            Area (Smallest First)
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    class="reset-filter-button"
+                    id="resetFilters"
+                >
+                    Reset Filters
+                </button>
+
+            </div>
+
+
+            <!-- Loading State -->
+
+            <div
+                class="loading-indicator"
+                id="loadingIndicator"
+                role="status"
+                aria-live="polite"
+                hidden
+            >
+
+                <div class="loading-spinner"></div>
+
+                <p>Discovering countries...</p>
+
+            </div>
+
+
+            <!-- Error State -->
+
+            <div
+                class="error-message"
+                id="errorMessage"
+                role="alert"
+                hidden
+            >
+
+                <div class="error-icon">
+                    ⚠️
+                </div>
+
+                <h3>Unable to Load Countries</h3>
+
+                <p id="errorText">
+                    Something went wrong. Please try again.
+                </p>
+
+                <button
+                    type="button"
+                    id="retryButton"
+                >
+                    Try Again
+                </button>
+
+            </div>
+
+
+            <!-- Empty Search State -->
+
+            <div
+                class="empty-state"
+                id="emptyState"
+                hidden
+            >
+
+                <div class="empty-icon">
+                    🔎
+                </div>
+
+                <h3>No Countries Found</h3>
+
+                <p>
+                    Try changing your search or filter options.
                 </p>
 
             </div>
-        </section>
 
 
-        <!-- ================= COUNTRY EXPLORER ================= -->
-        <section class="countries-section" id="countries">
+            <!-- Country Cards -->
 
-            <div class="container">
-
-                <div class="section-heading">
-                    <div>
-                        <span class="section-label">WORLD DATABASE</span>
-                        <h2>Explore Countries</h2>
-                        <p>Discover information about countries worldwide.</p>
-                    </div>
-
-                    <div class="country-count">
-                        <span id="countryCount">0</span>
-                        <span>Countries Found</span>
-                    </div>
-                </div>
+            <div
+                class="country-grid"
+                id="countryGrid"
+                aria-live="polite"
+            >
+                <!-- Country cards generated by JavaScript -->
+            </div>
 
 
-                <!-- Country Filters -->
-                <div class="filter-panel">
+            <!-- Pagination -->
 
-                    <div class="filter-group">
-                        <label for="regionFilter">Region</label>
+            <div
+                class="pagination-container"
+                id="paginationContainer"
+                hidden
+            >
 
-                        <select id="regionFilter">
-                            <option value="all">All Regions</option>
-                            <option value="Africa">Africa</option>
-                            <option value="Americas">Americas</option>
-                            <option value="Asia">Asia</option>
-                            <option value="Europe">Europe</option>
-                            <option value="Oceania">Oceania</option>
-                        </select>
-                    </div>
+                <button
+                    type="button"
+                    id="previousPage"
+                    disabled
+                >
+                    ← Previous
+                </button>
 
+                <span id="pageInfo">
+                    Page 1
+                </span>
 
-                    <div class="filter-group">
-                        <label for="sortFilter">Sort By</label>
-
-                        <select id="sortFilter">
-                            <option value="name-asc">Name: A to Z</option>
-                            <option value="name-desc">Name: Z to A</option>
-                            <option value="population-desc">
-                                Population: High to Low
-                            </option>
-                            <option value="population-asc">
-                                Population: Low to High
-                            </option>
-                            <option value="area-desc">
-                                Area: Largest First
-                            </option>
-                            <option value="area-asc">
-                                Area: Smallest First
-                            </option>
-                        </select>
-                    </div>
-
-
-                    <div class="filter-group">
-                        <label for="populationFilter">Population</label>
-
-                        <select id="populationFilter">
-                            <option value="all">Any Population</option>
-                            <option value="small">Below 1 Million</option>
-                            <option value="medium">1M - 50M</option>
-                            <option value="large">50M - 100M</option>
-                            <option value="very-large">
-                                Above 100 Million
-                            </option>
-                        </select>
-                    </div>
-
-
-                    <button id="resetFilters" class="reset-button"
-                        type="button">
-                        Reset Filters
-                    </button>
-
-                </div>
-
-
-                <!-- Country Cards -->
-                <div class="country-grid" id="countryGrid">
-
-                    <!-- Country cards will be generated using JavaScript -->
-
-                </div>
-
-
-                <!-- Loading Indicator -->
-                <div class="loading-container" id="loadingIndicator"
-                    hidden>
-                    <div class="loader"></div>
-                    <p>Discovering countries...</p>
-                </div>
-
-
-                <!-- Error Message -->
-                <div class="error-container" id="errorMessage" hidden>
-                    <h3>Unable to Load Countries</h3>
-                    <p id="errorText">
-                        Something went wrong. Please try again.
-                    </p>
-
-                    <button id="retryButton" type="button">
-                        Try Again
-                    </button>
-                </div>
-
-
-                <!-- Empty Search Results -->
-                <div class="empty-state" id="emptyState" hidden>
-                    <h3>No Countries Found</h3>
-                    <p>Try changing your search or filter options.</p>
-                </div>
-
-
-                <!-- Pagination -->
-                <div class="pagination-container" id="paginationContainer">
-
-                    <button id="previousPage" type="button" disabled>
-                        ← Previous
-                    </button>
-
-                    <span id="pageInfo">Page 1</span>
-
-                    <button id="nextPage" type="button">
-                        Next →
-                    </button>
-
-                </div>
+                <button
+                    type="button"
+                    id="nextPage"
+                >
+                    Next →
+                </button>
 
             </div>
+
         </section>
 
 
-        <!-- ================= FAVOURITES ================= -->
-        <section class="favorites-section" id="favorites">
+        <!-- =================================================
+             04. FAVORITE COUNTRIES
+        ================================================== -->
 
-            <div class="container">
+        <section
+            class="favorites-section section-container"
+            id="favorites"
+        >
 
-                <div class="section-heading">
-                    <div>
-                        <span class="section-label">YOUR COLLECTION</span>
-                        <h2>Favourite Countries ❤️</h2>
-                        <p>Your personally saved countries.</p>
-                    </div>
+            <div class="section-heading">
 
-                    <span id="favoriteCount">0 Saved</span>
-                </div>
+                <div>
 
-                <div class="country-grid" id="favoritesGrid">
+                    <span class="section-label">
+                        YOUR COLLECTION
+                    </span>
 
-                    <!-- Favourite countries will appear here -->
+                    <h2>Favorite Countries ❤️</h2>
 
-                </div>
-
-                <div class="empty-state" id="favoritesEmpty">
-                    <h3>No Favourite Countries Yet</h3>
                     <p>
-                        Save countries using the favourite button
-                        on their country cards.
+                        Keep your favourite destinations
+                        together in one place.
                     </p>
+
                 </div>
 
+                <span
+                    class="favorite-count"
+                    id="favoriteCount"
+                >
+                    0 Saved
+                </span>
+
             </div>
+
+
+            <div
+                class="favorites-grid"
+                id="favoritesGrid"
+            >
+                <!-- Favorite country cards generated by JavaScript -->
+            </div>
+
+
+            <div
+                class="favorites-empty"
+                id="favoritesEmpty"
+            >
+
+                <div class="empty-icon">
+                    ❤️
+                </div>
+
+                <h3>No Favorites Yet</h3>
+
+                <p>
+                    Explore countries and save your favourites here.
+                </p>
+
+            </div>
+
         </section>
 
 
-        <!-- ================= COUNTRY COMPARISON ================= -->
-        <section class="comparison-section" id="comparison">
+        <!-- =================================================
+             05. COUNTRY COMPARISON
+        ================================================== -->
 
-            <div class="container">
+        <section
+            class="comparison-section section-container"
+            id="comparison"
+        >
 
-                <div class="section-heading">
-                    <div>
-                        <span class="section-label">SIDE-BY-SIDE ANALYSIS</span>
-                        <h2>Compare Countries</h2>
-                        <p>Compare important information between countries.</p>
-                    </div>
-                </div>
+            <div class="section-heading">
 
-                <div class="comparison-controls">
+                <div>
 
-                    <p id="comparisonSelection">
-                        Select countries using the comparison buttons
-                        on country cards.
+                    <span class="section-label">
+                        SIDE-BY-SIDE ANALYSIS
+                    </span>
+
+                    <h2>Compare Countries</h2>
+
+                    <p>
+                        Compare geographical and demographic
+                        information between countries.
                     </p>
 
-                    <button id="compareButton" type="button">
-                        Compare Selected
+                </div>
+
+            </div>
+
+
+            <div class="comparison-panel">
+
+                <div
+                    class="comparison-selection"
+                    id="comparisonSelection"
+                >
+                    Select countries using the comparison buttons
+                    on country cards.
+                </div>
+
+
+                <div class="comparison-actions">
+
+                    <button
+                        type="button"
+                        id="compareButton"
+                    >
+                        Compare Selected Countries
                     </button>
 
-                    <button id="clearComparison" type="button">
+                    <button
+                        type="button"
+                        id="clearComparison"
+                    >
                         Clear Selection
                     </button>
 
                 </div>
 
-                <div class="comparison-results"
-                    id="comparisonResults">
 
-                    <!-- Comparison table will be generated using JavaScript -->
-
+                <div
+                    class="comparison-results"
+                    id="comparisonResults"
+                >
+                    <!-- Comparison results generated by JavaScript -->
                 </div>
 
             </div>
+
         </section>
 
 
-        <!-- ================= COUNTRY DETAILS ================= -->
-        <section class="country-details-section"
-            id="countryDetails" hidden>
+        <!-- =================================================
+             06. COUNTRY DETAILS PAGE
+        ================================================== -->
 
-            <div class="container">
+        <section
+            class="country-details-section section-container"
+            id="countryDetails"
+            hidden
+        >
 
-                <button id="backToCountries" type="button">
-                    ← Back to Countries
+            <button
+                type="button"
+                class="back-button"
+                id="backToCountries"
+            >
+                ← Back to Countries
+            </button>
+
+
+            <!-- Country Identity -->
+
+            <div class="country-detail-header">
+
+                <div class="country-detail-flag">
+
+                    <img
+                        id="detailFlag"
+                        src=""
+                        alt="Selected country flag"
+                    >
+
+                </div>
+
+
+                <div class="country-detail-heading">
+
+                    <span class="section-label">
+                        COUNTRY PROFILE
+                    </span>
+
+                    <h2 id="detailCountryName">
+                        Country Name
+                    </h2>
+
+                    <p id="detailOfficialName">
+                        Official Country Name
+                    </p>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    class="detail-favorite-button"
+                    id="detailFavoriteButton"
+                    aria-pressed="false"
+                >
+                    ♡ Add to Favorites
                 </button>
 
-                <div class="details-header">
-                    <div>
-                        <span class="section-label">COUNTRY PROFILE</span>
-                        <h2 id="detailCountryName">Country Name</h2>
-                        <p id="detailOfficialName">Official Country Name</p>
-                    </div>
-
-                    <button id="detailFavoriteButton" type="button">
-                        ♡ Add to Favourites
-                    </button>
-                </div>
+            </div>
 
 
-                <div class="country-details-layout">
+            <!-- Country Information -->
 
-                    <div class="country-flag-container">
-                        <img
-                            id="detailFlag"
-                            src=""
-                            alt="Selected country flag"
-                        >
-                    </div>
+            <div class="country-information-grid">
 
 
-                    <div class="country-information">
+                <article class="detail-information-card">
 
-                        <h3>Country Information</h3>
+                    <span class="detail-card-icon">
+                        🏛️
+                    </span>
 
-                        <div class="information-grid">
+                    <h3>Capital</h3>
 
-                            <div class="info-item">
-                                <span>Capital</span>
-                                <strong id="detailCapital">--</strong>
-                            </div>
+                    <p id="detailCapital">N/A</p>
 
-                            <div class="info-item">
-                                <span>Region</span>
-                                <strong id="detailRegion">--</strong>
-                            </div>
+                </article>
 
-                            <div class="info-item">
-                                <span>Subregion</span>
-                                <strong id="detailSubregion">--</strong>
-                            </div>
 
-                            <div class="info-item">
-                                <span>Population</span>
-                                <strong id="detailPopulation">--</strong>
-                            </div>
+                <article class="detail-information-card">
 
-                            <div class="info-item">
-                                <span>Area</span>
-                                <strong id="detailArea">--</strong>
-                            </div>
+                    <span class="detail-card-icon">
+                        🌍
+                    </span>
 
-                            <div class="info-item">
-                                <span>Currency</span>
-                                <strong id="detailCurrency">--</strong>
-                            </div>
+                    <h3>Region</h3>
 
-                            <div class="info-item">
-                                <span>Languages</span>
-                                <strong id="detailLanguages">--</strong>
-                            </div>
+                    <p id="detailRegion">N/A</p>
 
-                            <div class="info-item">
-                                <span>Time Zones</span>
-                                <strong id="detailTimezones">--</strong>
-                            </div>
+                </article>
 
-                            <div class="info-item">
-                                <span>Calling Code</span>
-                                <strong id="detailCallingCode">--</strong>
-                            </div>
 
-                            <div class="info-item">
-                                <span>Driving Side</span>
-                                <strong id="detailDrivingSide">--</strong>
-                            </div>
+                <article class="detail-information-card">
 
-                        </div>
+                    <span class="detail-card-icon">
+                        📍
+                    </span>
 
-                        <div class="border-countries">
-                            <h3>Border Countries</h3>
+                    <h3>Subregion</h3>
 
-                            <div id="borderCountriesList">
-                                <!-- Border country buttons generated by JS -->
-                            </div>
-                        </div>
+                    <p id="detailSubregion">N/A</p>
 
-                    </div>
+                </article>
 
+
+                <article class="detail-information-card">
+
+                    <span class="detail-card-icon">
+                        👥
+                    </span>
+
+                    <h3>Population</h3>
+
+                    <p id="detailPopulation">N/A</p>
+
+                </article>
+
+
+                <article class="detail-information-card">
+
+                    <span class="detail-card-icon">
+                        📐
+                    </span>
+
+                    <h3>Area</h3>
+
+                    <p id="detailArea">N/A</p>
+
+                </article>
+
+
+                <article class="detail-information-card">
+
+                    <span class="detail-card-icon">
+                        💰
+                    </span>
+
+                    <h3>Currency</h3>
+
+                    <p id="detailCurrency">N/A</p>
+
+                </article>
+
+
+                <article class="detail-information-card">
+
+                    <span class="detail-card-icon">
+                        🗣️
+                    </span>
+
+                    <h3>Languages</h3>
+
+                    <p id="detailLanguages">N/A</p>
+
+                </article>
+
+
+                <article class="detail-information-card">
+
+                    <span class="detail-card-icon">
+                        🕒
+                    </span>
+
+                    <h3>Time Zones</h3>
+
+                    <p id="detailTimezones">N/A</p>
+
+                </article>
+
+
+                <article class="detail-information-card">
+
+                    <span class="detail-card-icon">
+                        📞
+                    </span>
+
+                    <h3>Calling Code</h3>
+
+                    <p id="detailCallingCode">N/A</p>
+
+                </article>
+
+
+                <article class="detail-information-card">
+
+                    <span class="detail-card-icon">
+                        🚗
+                    </span>
+
+                    <h3>Driving Side</h3>
+
+                    <p id="detailDrivingSide">N/A</p>
+
+                </article>
+
+            </div>
+
+
+            <!-- Border Countries -->
+
+            <div class="border-countries-section">
+
+                <h3>Neighbouring Countries</h3>
+
+                <p>
+                    Explore countries that share a land border
+                    with this country.
+                </p>
+
+                <div
+                    class="border-countries-list"
+                    id="borderCountriesList"
+                >
+                    <!-- Neighbouring countries generated by JavaScript -->
                 </div>
 
             </div>
-        </section>
 
 
-        <!-- ================= COUNTRY MAP ================= -->
-        <section class="map-section" id="countryMapSection" hidden>
+            <!-- =================================================
+                 07. INTERACTIVE COUNTRY MAP
+            ================================================== -->
 
-            <div class="container">
+            <section
+                class="country-map-section"
+                id="countryMapSection"
+                hidden
+            >
 
                 <div class="section-heading">
+
                     <div>
-                        <span class="section-label">GEOGRAPHICAL DISCOVERY</span>
-                        <h2>Explore the Map</h2>
+
+                        <span class="section-label">
+                            GEOGRAPHICAL EXPLORATION
+                        </span>
+
+                        <h2>Explore on the Map</h2>
+
                         <p id="mapCountryName">
-                            Explore the selected country's location.
+                            Country Geographic Location
                         </p>
+
                     </div>
+
                 </div>
 
-                <div class="map-information">
-                    <p>
-                        Explore the geographical location of the
-                        selected country on the interactive map.
-                    </p>
+
+                <div
+                    class="country-map"
+                    id="countryMap"
+                    role="region"
+                    aria-label="Interactive geographical map"
+                >
+                    <!-- Leaflet map generated by JavaScript -->
                 </div>
 
-                <div id="countryMap" class="country-map"
-                    aria-label="Interactive country map">
-                </div>
-
-                <div class="map-attribution">
-                    Map data © OpenStreetMap contributors.
-                </div>
-
-            </div>
-        </section>
+            </section>
 
 
-        <!-- ================= TOURIST ATTRACTIONS ================= -->
-        <section class="attractions-section"
-            id="attractionsSection" hidden>
+            <!-- =================================================
+                 08. TOURIST ATTRACTIONS
+            ================================================== -->
 
-            <div class="container">
+            <section
+                class="attractions-section"
+                id="attractionsSection"
+            >
 
                 <div class="section-heading">
+
                     <div>
-                        <span class="section-label">TRAVEL DISCOVERY</span>
+
+                        <span class="section-label">
+                            TRAVEL AND DISCOVERY
+                        </span>
+
                         <h2>Places to Visit</h2>
-                        <p id="attractionsCountryName">
-                            Discover popular tourist attractions.
+
+                        <p>
+                            Discover interesting destinations,
+                            landmarks and tourist attractions in
+                            <span id="attractionsCountryName">
+                                this country
+                            </span>.
                         </p>
+
                     </div>
+
                 </div>
 
 
                 <!-- Attraction Category Filters -->
-                <div class="attraction-filters">
 
-                    <button class="attraction-filter active"
-                        type="button" data-category="all">
+                <div
+                    class="attraction-category-filters"
+                    id="attractionCategoryFilters"
+                >
+
+                    <button
+                        type="button"
+                        class="attraction-filter active"
+                        data-category="all"
+                        aria-pressed="true"
+                    >
                         All Places
                     </button>
 
-                    <button class="attraction-filter"
-                        type="button" data-category="historical">
-                        Historical
+                    <button
+                        type="button"
+                        class="attraction-filter"
+                        data-category="historical"
+                        aria-pressed="false"
+                    >
+                        🏛️ Historical
                     </button>
 
-                    <button class="attraction-filter"
-                        type="button" data-category="beaches">
-                        Beaches
+                    <button
+                        type="button"
+                        class="attraction-filter"
+                        data-category="beaches"
+                        aria-pressed="false"
+                    >
+                        🏖️ Beaches
                     </button>
 
-                    <button class="attraction-filter"
-                        type="button" data-category="nature">
-                        Nature
+                    <button
+                        type="button"
+                        class="attraction-filter"
+                        data-category="nature"
+                        aria-pressed="false"
+                    >
+                        🌳 Nature
                     </button>
 
-                    <button class="attraction-filter"
-                        type="button" data-category="cultural">
-                        Cultural
+                    <button
+                        type="button"
+                        class="attraction-filter"
+                        data-category="cultural"
+                        aria-pressed="false"
+                    >
+                        🎭 Cultural
                     </button>
 
-                    <button class="attraction-filter"
-                        type="button" data-category="landmarks">
-                        Landmarks
+                    <button
+                        type="button"
+                        class="attraction-filter"
+                        data-category="landmarks"
+                        aria-pressed="false"
+                    >
+                        🗼 Landmarks
                     </button>
 
-                    <button class="attraction-filter"
-                        type="button" data-category="adventure">
-                        Adventure
+                    <button
+                        type="button"
+                        class="attraction-filter"
+                        data-category="adventure"
+                        aria-pressed="false"
+                    >
+                        🧗 Adventure
                     </button>
 
                 </div>
 
 
-                <!-- Attraction Cards -->
-                <div class="attractions-grid" id="attractionsGrid">
+                <!-- Attractions Grid -->
 
-                    <!-- Tourist attraction cards generated using JavaScript -->
+                <div
+                    class="attractions-grid"
+                    id="attractionsGrid"
+                >
+                    <!-- Attraction cards generated by JavaScript -->
+                </div>
+
+
+                <!-- Empty Attractions State -->
+
+                <div
+                    class="attractions-empty"
+                    id="attractionsEmpty"
+                    hidden
+                >
+
+                    <div class="empty-icon">
+                        🧭
+                    </div>
+
+                    <h3>No Attractions Available</h3>
+
+                    <p>
+                        Tourist attractions have not been added
+                        for this country yet.
+                    </p>
 
                 </div>
 
 
-                <!-- Selected Attraction Information -->
-                <div class="attraction-details"
-                    id="attractionDetails" hidden>
+                <!-- Attraction Details -->
 
-                    <button id="closeAttractionDetails"
-                        type="button">
-                        ✕ Close
+                <div
+                    class="attraction-details"
+                    id="attractionDetails"
+                    hidden
+                >
+
+                    <button
+                        type="button"
+                        id="closeAttractionDetails"
+                        aria-label="Close attraction details"
+                    >
+                        ✕
                     </button>
 
-                    <img id="attractionImage"
-                        src=""
-                        alt="Tourist attraction">
 
-                    <div class="attraction-information">
+                    <div class="attraction-detail-content">
 
-                        <h3 id="attractionName">Attraction Name</h3>
+                        <img
+                            id="attractionImage"
+                            src=""
+                            alt="Tourist attraction"
+                            loading="lazy"
+                        >
 
-                        <span id="attractionCategory">
-                            Category
-                        </span>
 
-                        <p id="attractionDescription">
-                            Attraction description.
-                        </p>
+                        <div class="attraction-detail-information">
 
-                        <p id="attractionLocation">
-                            Location
-                        </p>
+                            <span id="attractionCategory">
+                                Category
+                            </span>
 
-                        <a id="googleMapsLink"
-                            href="#"
-                            target="_blank"
-                            rel="noopener noreferrer">
-                            View on Google Maps ↗
-                        </a>
+                            <h3 id="attractionName">
+                                Attraction Name
+                            </h3>
+
+                            <p id="attractionDescription">
+                                Attraction description.
+                            </p>
+
+                            <p id="attractionLocation">
+                                Location
+                            </p>
+
+
+                            <a
+                                id="googleMapsLink"
+                                href="#"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                View on Google Maps →
+                            </a>
+
+                        </div>
 
                     </div>
 
                 </div>
 
+            </section>
 
-                <div class="empty-state" id="attractionsEmpty" hidden>
-                    <h3>No Attractions Available</h3>
-                    <p>
-                        Tourist attractions have not yet been added
-                        for this country.
-                    </p>
-                </div>
-
-            </div>
         </section>
-
 
     </main>
 
 
-    <!-- ================= FOOTER ================= -->
-    <footer class="main-footer" id="about">
+    <!-- =====================================================
+         09. FOOTER
+    ====================================================== -->
 
-        <div class="container footer-content">
+    <footer class="site-footer">
+
+        <div class="footer-container">
 
             <div class="footer-brand">
-                <a href="#" class="logo">
-                    🌍 Country<span class="logo-highlight">Explorer</span>
+
+                <a href="#home" class="brand-logo">
+
+                    <span class="logo-icon">🌍</span>
+
+                    <span class="logo-text">
+                        Country<span>Explorer</span>
+                    </span>
+
                 </a>
 
                 <p>
-                    Discover countries, explore cultures and
-                    find amazing destinations around the world.
+                    Discover the world, explore new places
+                    and learn about every country.
                 </p>
+
             </div>
 
 
-            <div class="footer-links">
+            <div class="footer-navigation">
+
                 <h3>Quick Links</h3>
 
                 <a href="#home">Home</a>
-                <a href="#countries">Explore Countries</a>
-                <a href="#favorites">Favourites</a>
+
+                <a href="#explore">Explore Countries</a>
+
+                <a href="#favorites">Favorites</a>
+
                 <a href="#comparison">Compare Countries</a>
+
             </div>
 
 
-            <div class="footer-about">
-                <h3>About Project</h3>
+            <div class="footer-information">
+
+                <h3>Powered By</h3>
 
                 <p>
-                    Country Explorer is a web development project
-                    built using HTML, CSS, JavaScript and public
-                    geographical data.
+                    REST Countries API
                 </p>
+
+                <p>
+                    OpenStreetMap
+                </p>
+
+                <p>
+                    Leaflet.js
+                </p>
+
             </div>
 
         </div>
 
 
         <div class="footer-bottom">
+
             <p>
-                © <span id="currentYear">2026</span>
-                Country Explorer. All Rights Reserved.
+                © <span id="currentYear"></span>
+                Country Explorer. All rights reserved.
             </p>
 
-            <p>Designed & Developed with ❤️</p>
+            <p>
+                Built with curiosity and technology 🌍
+            </p>
+
         </div>
 
     </footer>
 
 
-    <!-- ================= EXTERNAL LIBRARIES ================= -->
+    <!-- =====================================================
+         10. JAVASCRIPT LIBRARIES
+    ====================================================== -->
 
-    <!-- Leaflet Map JavaScript -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet Map Library -->
+    <script
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    ></script>
 
     <!-- Main JavaScript -->
     <script src="script.js"></script>
 
 </body>
+
 </html>
