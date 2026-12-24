@@ -166,34 +166,36 @@
             </div>
 
 
-            <!-- Country Search -->
+         
+<!-- Country Search -->
 
-            <div class="search-container">
+<div class="search-container">
 
-                <div class="search-box">
+    <form class="search-box" id="countrySearchForm" role="search">
 
-                    <span class="search-icon" aria-hidden="true">
-                        🔍
-                    </span>
+        <span class="search-icon" aria-hidden="true">
+            🔍
+        </span>
 
-                    <input
-                        type="search"
-                        id="countrySearch"
-                        placeholder="Search country or capital..."
-                        autocomplete="off"
-                        aria-label="Search countries by name or capital"
-                    >
+        <input
+            type="search"
+            id="countrySearch"
+            name="country"
+            placeholder="Search country or capital..."
+            autocomplete="off"
+            aria-label="Search countries by name or capital"
+        >
 
-                    <button
-                        type="button"
-                        id="searchButton"
-                    >
-                        Search
-                    </button>
+        <button
+            type="submit"
+            id="searchButton"
+        >
+            Search
+        </button>
 
-                </div>
+    </form>
 
-            </div>
+</div>
 
 
             <!-- Country Filters -->
