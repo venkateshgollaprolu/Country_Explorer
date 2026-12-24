@@ -1,7 +1,7 @@
 
 /* =========================================================
    COUNTRY EXPLORER
-   Stage 06 - Country Cards & Dynamic Rendering
+   Stage 07 - Search & Region Filters
    File: script.js
 ========================================================= */
 
@@ -108,7 +108,8 @@ const CONFIG = {
     DEFAULT_THEME: "dark",
     COUNTRIES_PER_PAGE: 9,
     MAX_COMPARISON_COUNTRIES: 3,
-    REQUEST_TIMEOUT: 15000
+    REQUEST_TIMEOUT: 15000,
+    SEARCH_DELAY: 300
 };
 
 
@@ -144,7 +145,7 @@ const AppState = {
 ========================================================= */
 
 function initializeApp() {
-    console.log("COUNTRY EXPLORER - STAGE 06");
+    console.log("COUNTRY EXPLORER - STAGE 07");
 
     initializeTheme();
     initializeMobileNavigation();
@@ -200,19 +201,11 @@ async function fetchCountries() {
 
         AppState.allCountries = countries;
 
+        // Apply initial alphabetical ordering.
         applyCountryFilters();
 
         console.log(
             `Successfully loaded ${countries.length} countries.`
-        );
-
-        console.table(
-            countries.slice(0, 5).map(country => ({
-                name: country.name,
-                capital: country.capital,
-                region: country.region,
-                population: country.population
-            }))
         );
 
     } catch (error) {
@@ -238,10 +231,7 @@ async function fetchCountries() {
 ========================================================= */
 
 function normalizeCountry(country) {
-    if (
-        !country?.name?.common ||
-        !country.cca3
-    ) {
+    if (!country?.name?.common || !country.cca3) {
         return null;
     }
 
@@ -304,7 +294,200 @@ function normalizeCountry(country) {
 
 
 /* =========================================================
-   07. COUNTRY CARD RENDERING
+   07. SEARCH FUNCTIONALITY
+========================================================= */
+
+function handleSearch() {
+    AppState.searchQuery =
+        DOM.countrySearch?.value.trim() || "";
+
+    applyCountryFilters();
+}
+
+
+// Debounce prevents unnecessary filtering while typing.
+const debouncedSearch = debounce(
+    handleSearch,
+    CONFIG.SEARCH_DELAY
+);
+
+
+/* =========================================================
+   08. REGION FILTER
+========================================================= */
+
+function handleRegionFilter() {
+    AppState.selectedRegion =
+        DOM.regionFilter?.value || "all";
+
+    applyCountryFilters();
+}
+
+
+/* =========================================================
+   09. POPULATION FILTER
+========================================================= */
+
+function handlePopulationFilter() {
+    AppState.selectedPopulation =
+        DOM.populationFilter?.value || "all";
+
+    applyCountryFilters();
+}
+
+
+/* =========================================================
+   10. SORTING FUNCTIONALITY
+========================================================= */
+
+function handleSorting() {
+    AppState.selectedSort =
+        DOM.sortFilter?.value || "name-asc";
+
+    applyCountryFilters();
+}
+
+
+/* =========================================================
+   11. APPLY ALL SEARCH AND FILTER OPTIONS
+========================================================= */
+
+function applyCountryFilters() {
+    let countries = [...AppState.allCountries];
+
+    // Step 1: Search by name or capital.
+    if (AppState.searchQuery) {
+        const query = AppState.searchQuery.toLowerCase();
+
+        countries = countries.filter(country => {
+            const nameMatch =
+                country.name.toLowerCase().includes(query);
+
+            const capitalMatch =
+                country.capital.toLowerCase().includes(query);
+
+            return nameMatch || capitalMatch;
+        });
+    }
+
+    // Step 2: Region filtering.
+    if (AppState.selectedRegion !== "all") {
+        countries = countries.filter(country =>
+            country.region === AppState.selectedRegion
+        );
+    }
+
+    // Step 3: Population filtering.
+    switch (AppState.selectedPopulation) {
+        case "small":
+            countries = countries.filter(
+                country => country.population < 1000000
+            );
+            break;
+
+        case "medium":
+            countries = countries.filter(
+                country =>
+                    country.population >= 1000000 &&
+                    country.population <= 50000000
+            );
+            break;
+
+        case "large":
+            countries = countries.filter(
+                country =>
+                    country.population > 50000000 &&
+                    country.population <= 100000000
+            );
+            break;
+
+        case "very-large":
+            countries = countries.filter(
+                country => country.population > 100000000
+            );
+            break;
+    }
+
+    // Step 4: Sorting.
+    switch (AppState.selectedSort) {
+        case "name-asc":
+            countries.sort((a, b) =>
+                a.name.localeCompare(b.name)
+            );
+            break;
+
+        case "name-desc":
+            countries.sort((a, b) =>
+                b.name.localeCompare(a.name)
+            );
+            break;
+
+        case "population-desc":
+            countries.sort((a, b) =>
+                b.population - a.population
+            );
+            break;
+
+        case "population-asc":
+            countries.sort((a, b) =>
+                a.population - b.population
+            );
+            break;
+
+        case "area-desc":
+            countries.sort((a, b) =>
+                b.area - a.area
+            );
+            break;
+
+        case "area-asc":
+            countries.sort((a, b) =>
+                a.area - b.area
+            );
+            break;
+    }
+
+    // Update application state.
+    AppState.filteredCountries = countries;
+    AppState.currentPage = 1;
+
+    renderCountryCards();
+}
+
+
+/* =========================================================
+   12. RESET ALL FILTERS
+========================================================= */
+
+function resetAllFilters() {
+    AppState.searchQuery = "";
+    AppState.selectedRegion = "all";
+    AppState.selectedPopulation = "all";
+    AppState.selectedSort = "name-asc";
+
+    if (DOM.countrySearch) {
+        DOM.countrySearch.value = "";
+    }
+
+    if (DOM.regionFilter) {
+        DOM.regionFilter.value = "all";
+    }
+
+    if (DOM.populationFilter) {
+        DOM.populationFilter.value = "all";
+    }
+
+    if (DOM.sortFilter) {
+        DOM.sortFilter.value = "name-asc";
+    }
+
+    applyCountryFilters();
+
+}
+
+
+/* =========================================================
+   13. COUNTRY CARD RENDERING
 ========================================================= */
 
 function renderCountryCards() {
@@ -325,10 +508,13 @@ function renderCountryCards() {
             endIndex
         );
 
+    updateCountryCount(
+        AppState.filteredCountries.length
+    );
+
     if (AppState.displayedCountries.length === 0) {
         showElement(DOM.emptyState);
         hideElement(DOM.paginationContainer);
-        updateCountryCount(0);
         return;
     }
 
@@ -342,14 +528,12 @@ function renderCountryCards() {
 
     DOM.countryGrid.appendChild(fragment);
 
-    updateCountryCount(AppState.filteredCountries.length);
-
     updatePagination();
 }
 
 
 /* =========================================================
-   08. CREATE INDIVIDUAL COUNTRY CARD
+   14. CREATE COUNTRY CARD
 ========================================================= */
 
 function createCountryCard(country) {
@@ -357,7 +541,6 @@ function createCountryCard(country) {
 
     card.dataset.countryCode = country.code;
 
-    // Country image
     const imageContainer = createElement(
         "div",
         "country-card-image"
@@ -378,7 +561,6 @@ function createCountryCard(country) {
 
     imageContainer.appendChild(image);
 
-    // Card content
     const content = createElement(
         "div",
         "country-card-content"
@@ -390,40 +572,24 @@ function createCountryCard(country) {
     const capital = createElement("p");
     capital.textContent = `Capital: ${country.capital}`;
 
-    // Country information
     const information = createElement(
         "div",
         "country-card-info"
     );
 
-    const regionItem = createInfoItem(
-        "Region",
-        country.region
-    );
-
-    const populationItem = createInfoItem(
-        "Population",
-        formatPopulation(country.population)
-    );
-
-    const areaItem = createInfoItem(
-        "Area",
-        formatArea(country.area)
-    );
-
-    const codeItem = createInfoItem(
-        "Country Code",
-        country.code
-    );
-
     information.append(
-        regionItem,
-        populationItem,
-        areaItem,
-        codeItem
+        createInfoItem("Region", country.region),
+        createInfoItem(
+            "Population",
+            formatPopulation(country.population)
+        ),
+        createInfoItem(
+            "Area",
+            formatArea(country.area)
+        ),
+        createInfoItem("Country Code", country.code)
     );
 
-    // Actions
     const actions = createElement(
         "div",
         "country-card-actions"
@@ -447,18 +613,11 @@ function createCountryCard(country) {
         actions
     );
 
-    card.append(
-        imageContainer,
-        content
-    );
+    card.append(imageContainer, content);
 
     return card;
 }
 
-
-/* =========================================================
-   09. CREATE INFORMATION ITEM
-========================================================= */
 
 function createInfoItem(label, value) {
     const item = createElement("div");
@@ -476,15 +635,13 @@ function createInfoItem(label, value) {
 
 
 /* =========================================================
-   10. PAGINATION
+   15. PAGINATION
 ========================================================= */
 
 function updatePagination() {
-    const totalCountries =
-        AppState.filteredCountries.length;
-
     const totalPages = Math.ceil(
-        totalCountries / CONFIG.COUNTRIES_PER_PAGE
+        AppState.filteredCountries.length /
+        CONFIG.COUNTRIES_PER_PAGE
     );
 
     if (totalPages <= 1) {
@@ -535,108 +692,7 @@ function goToNextPage() {
 
 
 /* =========================================================
-   11. COUNTRY FILTER FOUNDATION
-========================================================= */
-
-function applyCountryFilters() {
-    let countries = [...AppState.allCountries];
-
-    // Search by country name or capital
-    if (AppState.searchQuery) {
-        const query = AppState.searchQuery.toLowerCase();
-
-        countries = countries.filter(country =>
-            country.name.toLowerCase().includes(query) ||
-            country.capital.toLowerCase().includes(query)
-        );
-    }
-
-    // Region filter
-    if (AppState.selectedRegion !== "all") {
-        countries = countries.filter(country =>
-            country.region === AppState.selectedRegion
-        );
-    }
-
-    // Population filter
-    switch (AppState.selectedPopulation) {
-        case "small":
-            countries = countries.filter(
-                country => country.population < 1000000
-            );
-            break;
-
-        case "medium":
-            countries = countries.filter(
-                country =>
-                    country.population >= 1000000 &&
-                    country.population <= 50000000
-            );
-            break;
-
-        case "large":
-            countries = countries.filter(
-                country =>
-                    country.population > 50000000 &&
-                    country.population <= 100000000
-            );
-            break;
-
-        case "very-large":
-            countries = countries.filter(
-                country => country.population > 100000000
-            );
-            break;
-    }
-
-    // Sorting
-    switch (AppState.selectedSort) {
-        case "name-asc":
-            countries.sort((a, b) =>
-                a.name.localeCompare(b.name)
-            );
-            break;
-
-        case "name-desc":
-            countries.sort((a, b) =>
-                b.name.localeCompare(a.name)
-            );
-            break;
-
-        case "population-desc":
-            countries.sort((a, b) =>
-                b.population - a.population
-            );
-            break;
-
-        case "population-asc":
-            countries.sort((a, b) =>
-                a.population - b.population
-            );
-            break;
-
-        case "area-desc":
-            countries.sort((a, b) =>
-                b.area - a.area
-            );
-            break;
-
-        case "area-asc":
-            countries.sort((a, b) =>
-                a.area - b.area
-            );
-            break;
-    }
-
-    AppState.filteredCountries = countries;
-    AppState.currentPage = 1;
-
-    renderCountryCards();
-}
-
-
-/* =========================================================
-   12. NUMBER FORMATTING
+   16. NUMBER FORMATTING
 ========================================================= */
 
 function formatNumber(value) {
@@ -679,7 +735,7 @@ function formatArea(area) {
 
 
 /* =========================================================
-   13. LOCAL STORAGE
+   17. LOCAL STORAGE
 ========================================================= */
 
 function saveData(key, value) {
@@ -761,7 +817,7 @@ function updateComparisonSelection() {
 
 
 /* =========================================================
-   14. THEME MANAGEMENT
+   18. THEME MANAGEMENT
 ========================================================= */
 
 function initializeTheme() {
@@ -809,7 +865,7 @@ function toggleTheme() {
 
 
 /* =========================================================
-   15. MOBILE NAVIGATION
+   19. MOBILE NAVIGATION
 ========================================================= */
 
 function initializeMobileNavigation() {
@@ -854,7 +910,7 @@ function closeMobileMenu() {
 
 
 /* =========================================================
-   16. LOADING AND ERROR STATES
+   20. LOADING AND ERROR MANAGEMENT
 ========================================================= */
 
 function showLoading(message = "Discovering countries...") {
@@ -899,7 +955,7 @@ function clearError() {
 
 
 /* =========================================================
-   17. GENERAL UTILITIES
+   21. GENERAL UTILITIES
 ========================================================= */
 
 function createElement(tagName, className = "") {
@@ -931,8 +987,21 @@ function scrollToSection(element) {
 }
 
 
+function debounce(callback, delay = 300) {
+    let timeoutId;
+
+    return function (...args) {
+        clearTimeout(timeoutId);
+
+        timeoutId = setTimeout(() => {
+            callback.apply(this, args);
+        }, delay);
+    };
+}
+
+
 /* =========================================================
-   18. FOOTER
+   22. FOOTER
 ========================================================= */
 
 function initializeFooter() {
@@ -944,7 +1013,7 @@ function initializeFooter() {
 
 
 /* =========================================================
-   19. EVENT LISTENERS
+   23. EVENT LISTENERS
 ========================================================= */
 
 function initializeEventListeners() {
@@ -955,7 +1024,7 @@ function initializeEventListeners() {
         toggleTheme
     );
 
-    // Mobile menu
+    // Mobile navigation
     DOM.mobileMenuToggle?.addEventListener(
         "click",
         toggleMobileMenu
@@ -965,7 +1034,6 @@ function initializeEventListeners() {
         link.addEventListener("click", closeMobileMenu);
     });
 
-    // Close mobile menu when clicking outside
     document.addEventListener("click", event => {
         if (
             DOM.mainNavigation &&
@@ -977,15 +1045,58 @@ function initializeEventListeners() {
         }
     });
 
-    // Escape key
     document.addEventListener("keydown", event => {
         if (event.key === "Escape") closeMobileMenu();
     });
 
-    // Retry API request
+    // API retry
     DOM.retryButton?.addEventListener(
         "click",
         fetchCountries
+    );
+
+    // Search while typing
+    DOM.countrySearch?.addEventListener(
+        "input",
+        debouncedSearch
+    );
+
+    // Search button
+    DOM.searchButton?.addEventListener(
+        "click",
+        handleSearch
+    );
+
+    // Press Enter to search
+    DOM.countrySearch?.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            handleSearch();
+        }
+    });
+
+    // Region filter
+    DOM.regionFilter?.addEventListener(
+        "change",
+        handleRegionFilter
+    );
+
+    // Population filter
+    DOM.populationFilter?.addEventListener(
+        "change",
+        handlePopulationFilter
+    );
+
+    // Sorting
+    DOM.sortFilter?.addEventListener(
+        "change",
+        handleSorting
+    );
+
+    // Reset
+    DOM.resetFilters?.addEventListener(
+        "click",
+        resetAllFilters
     );
 
     // Pagination
@@ -999,12 +1110,12 @@ function initializeEventListeners() {
         goToNextPage
     );
 
-    console.log("Event listeners initialized.");
+    console.log("All event listeners initialized.");
 }
 
 
 /* =========================================================
-   20. START APPLICATION
+   24. START APPLICATION
 ========================================================= */
 
 document.addEventListener(
@@ -1014,5 +1125,5 @@ document.addEventListener(
 
 
 /* =========================================================
-   END OF STAGE 06
+   END OF STAGE 07
 ========================================================= */
